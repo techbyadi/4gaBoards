@@ -1,15 +1,8 @@
-import { test, expect, request as playwrightRequest } from '@playwright/test';
-import { ApiClient } from '../helpers/ApiClient';
+import { test, expect } from '../fixtures';
 import { DataFactory } from '../helpers/DataFactory';
 
-const USER = process.env.TEST_USER ?? 'demo';
-const PASS = process.env.TEST_PASSWORD ?? 'demo';
-
-test('API: Full creation chain preserves parent relationships @api', async () => {
-  const context = await playwrightRequest.newContext();
-  const client = new ApiClient(context);
-  await client.login(USER, PASS);
-  const factory = new DataFactory(client);
+test('API: Full creation chain preserves parent relationships @api', async ({ apiClient }) => {
+  const factory = new DataFactory(apiClient);
 
   const project = await factory.seedProject('Test Project');
   const board = await factory.seedBoard(project.id);
@@ -28,14 +21,10 @@ test('API: Full creation chain preserves parent relationships @api', async () =>
   expect(card.listId).toBe(list.id);
 
   await factory.cleanup(project.id);
-  await context.dispose();
 });
 
-test('API: Card update persists correctly @api', async () => {
-  const context = await playwrightRequest.newContext();
-  const client = new ApiClient(context);
-  await client.login(USER, PASS);
-  const factory = new DataFactory(client);
+test('API: Card update persists correctly @api', async ({ apiClient }) => {
+  const factory = new DataFactory(apiClient);
 
   const project = await factory.seedProject();
   const board = await factory.seedBoard(project.id);
@@ -44,22 +33,18 @@ test('API: Card update persists correctly @api', async () => {
 
   // Update card name
   const updatedName = `Updated Card ${Date.now()}`;
-  await client.updateCard(card.id, { name: updatedName });
+  await apiClient.updateCard(card.id, { name: updatedName });
 
   // Fetch and verify the change persisted
-  const fetched = await client.getCard(card.id);
+  const fetched = await apiClient.getCard(card.id);
   expect(fetched.id).toBe(card.id);
   expect(fetched.name).toBe(updatedName);
 
   await factory.cleanup(project.id);
-  await context.dispose();
 });
 
-test('API: Task and comment attach to correct card @api', async () => {
-  const context = await playwrightRequest.newContext();
-  const client = new ApiClient(context);
-  await client.login(USER, PASS);
-  const factory = new DataFactory(client);
+test('API: Task and comment attach to correct card @api', async ({ apiClient }) => {
+  const factory = new DataFactory(apiClient);
 
   const project = await factory.seedProject();
   const board = await factory.seedBoard(project.id);
@@ -67,11 +52,11 @@ test('API: Task and comment attach to correct card @api', async () => {
   const card = await factory.seedCard(list.id, 'Test Card');
 
   // Add a task and a comment to the card
-  const task = await client.createTask(card.id, `Test Task ${Date.now()}`);
-  const comment = await client.createComment(card.id, `Test Comment ${Date.now()}`);
+  const task = await apiClient.createTask(card.id, `Test Task ${Date.now()}`);
+  const comment = await apiClient.createComment(card.id, `Test Comment ${Date.now()}`);
 
   // Fetch the card's action log
-  const actions = await client.getCardActions(card.id);
+  const actions = await apiClient.getCardActions(card.id);
 
   // Locate the task-create and comment-create actions
   const taskAction = actions.find((a) => a.type === 'cardTaskCreate' && a.taskId === task.id);
@@ -85,14 +70,10 @@ test('API: Task and comment attach to correct card @api', async () => {
   expect(commentAction?.cardId).toBe(card.id);
 
   await factory.cleanup(project.id);
-  await context.dispose();
 });
 
-test('API: Deleted card returns correct failure response @api', async () => {
-  const context = await playwrightRequest.newContext();
-  const client = new ApiClient(context);
-  await client.login(USER, PASS);
-  const factory = new DataFactory(client);
+test('API: Deleted card returns correct failure response @api', async ({ apiClient }) => {
+  const factory = new DataFactory(apiClient);
 
   const project = await factory.seedProject();
   const board = await factory.seedBoard(project.id);
@@ -100,21 +81,17 @@ test('API: Deleted card returns correct failure response @api', async () => {
   const card = await factory.seedCard(list.id, 'Test Card');
 
   // Delete the card
-  await client.deleteCard(card.id);
+  await apiClient.deleteCard(card.id);
 
   // Fetch the deleted card — server archives it, so GET must return 404
-  const status = await client.getCardStatus(card.id);
+  const status = await apiClient.getCardStatus(card.id);
   expect(status).toBe(404);
 
   await factory.cleanup(project.id);
-  await context.dispose();
 });
 
-test('API: Board export returns valid download URL @api', async () => {
-  const context = await playwrightRequest.newContext();
-  const client = new ApiClient(context);
-  await client.login(USER, PASS);
-  const factory = new DataFactory(client);
+test('API: Board export returns valid download URL @api', async ({ apiClient }) => {
+  const factory = new DataFactory(apiClient);
 
   const project = await factory.seedProject();
   const board = await factory.seedBoard(project.id);
@@ -122,7 +99,7 @@ test('API: Board export returns valid download URL @api', async () => {
   await factory.seedCard(list.id, 'Test Card');
 
   // Export the board — returns a URL string pointing to the generated .tgz
-  const exportUrl = await client.exportBoard(board.id);
+  const exportUrl = await apiClient.exportBoard(board.id);
 
   // Verify the response is a non-empty URL string containing the board id
   expect(typeof exportUrl).toBe('string');
@@ -130,9 +107,8 @@ test('API: Board export returns valid download URL @api', async () => {
   expect(exportUrl).toContain(board.id);
 
   // Download the file — /exports/* uses cookie auth, not Bearer
-  const downloadStatus = await client.downloadExport(exportUrl);
+  const downloadStatus = await apiClient.downloadExport(exportUrl);
   expect(downloadStatus).toBe(200);
 
   await factory.cleanup(project.id);
-  await context.dispose();
 });

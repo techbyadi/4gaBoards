@@ -1,4 +1,5 @@
-import { test, expect, request as playwrightRequest } from '@playwright/test';
+import { request as playwrightRequest } from '@playwright/test';
+import { test, expect } from '../fixtures';
 import { LoginPage } from '../page-objects/LoginPage';
 import { BoardPage } from '../page-objects/BoardPage';
 import { CardModalPage } from '../page-objects/CardModalPage';
@@ -56,7 +57,7 @@ test.afterAll(async () => {
   await ctx.dispose();
 });
 
-test('E2E: Workflow state transition integrity @e2e', async ({ page, request }) => {
+test('E2E: Workflow state transition integrity @e2e', async ({ page, apiClient }) => {
   const loginPage = new LoginPage(page);
   const boardPage = new BoardPage(page);
   const cardModal = new CardModalPage(page);
@@ -84,8 +85,6 @@ test('E2E: Workflow state transition integrity @e2e', async ({ page, request }) 
   await boardPage.verifyCardInList(cardName, inProgressListId);
 
   // API: confirm listId reflects the In Progress list
-  const apiClient = new ApiClient(request);
-  await apiClient.login(USER, PASS);
   const cardAfterFirstMove = await apiClient.getCard(cardId);
   expect(cardAfterFirstMove.listId).toBe(inProgressListId);
 
