@@ -76,6 +76,17 @@ export class CardModalPage {
     await this.page.locator(`div[name="${listName}"]`).click();
   }
 
+  // Delete the card from within the modal.
+  // Clicking the trash icon (title="Delete Card") opens a DeletePopup confirmation.
+  // The popup's confirm button has text content "Delete card" (lowercase). We filter
+  // by exact text to avoid matching the icon-only trash button which has no text content.
+  // The server calls Card.archiveOne(); after deletion the modal closes back to the board.
+  async deleteCard(): Promise<void> {
+    await this.page.getByTitle('Delete Card').click();
+    await this.page.locator('button').filter({ hasText: /^Delete card$/ }).click();
+    await this.page.waitForURL(/(\/boards\/|\/projects\/)/);
+  }
+
   // Close the card modal via the Close Card button.
   async close(): Promise<void> {
     await this.page.getByRole('button', { name: 'Close Card' }).click();

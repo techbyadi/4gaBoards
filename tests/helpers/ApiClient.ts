@@ -132,13 +132,13 @@ export class ApiClient {
   }
 
   async deleteProject(projectId: string): Promise<void> {
-  await this.del<{ item: unknown }>(`/api/projects/${projectId}`);
-}
+    await this.del<{ item: unknown }>(`/api/projects/${projectId}`);
+  }
 
   async getProjects(): Promise<Project[]> {
-  const body = await this.get<{ items: Project[] }>('/api/projects');
-  return body.items;
-}
+    const body = await this.get<{ items: Project[] }>('/api/projects');
+    return body.items;
+  }
 
   // --------------------------------------------------------------------------
   // Boards
@@ -187,7 +187,7 @@ export class ApiClient {
   async createCard(listId: string, name: string): Promise<Card> {
     const body = await this.post<{ item: Card }>(`/api/lists/${listId}/cards`, {
       name,
-      position: 1
+      position: 1,
     });
     return body.item;
   }
@@ -221,7 +221,7 @@ export class ApiClient {
   async createTask(cardId: string, name: string): Promise<Task> {
     const body = await this.post<{ item: Task }>(`/api/cards/${cardId}/tasks`, {
       name,
-      position: 1
+      position: 1,
     });
     return body.item;
   }

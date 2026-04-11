@@ -133,6 +133,18 @@ Full export/import data integrity is validated in the E2E workflow layer.
 - Verify `listId` updated again via `GET /api/cards/:id`
 - Purpose: validates Kanban workflow semantics and proves state transitions do not corrupt linked child data — one of the highest-value production risks in a board system
 
+**E2E: Deletion semantics after mutation**
+- Create project, board, two lists, card with one task and one comment via API setup
+- Navigate to board via UI — verify card is visible with task count on card face
+- Open card — verify task and comment are present
+- Move card to second list via UI — verify card appears in destination list
+- Verify card is gone from original list
+- Reopen card — verify task and comment are still intact after move
+- Delete card via UI using the card actions menu
+- Verify card is no longer visible on the board
+- Call `GET /api/cards/:id` — verify correct failure response confirming deletion at backend level
+- Purpose: validates entity durability under mutation and proves deletion is clean — UI and backend stay in sync, no silent data corruption after destructive operations
+
 ---
 
 ## Infrastructure Components

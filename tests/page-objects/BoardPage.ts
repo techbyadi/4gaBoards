@@ -52,6 +52,22 @@ export class BoardPage {
     await expect(dropZone.getByTitle(cardName)).not.toBeVisible();
   }
 
+  // Verify the task count badge on the card face.
+  // Tasks.jsx renders a toggle button with text "{completed}/{total}" scoped inside
+  // the list's droppable zone. The button title is "Show Tasks" when collapsed (default).
+  async verifyCardTaskCount(listId: string, completed: number, total: number): Promise<void> {
+    const dropZone = this.page.locator(`[data-rbd-droppable-id="list:${listId}"]`);
+    const countButton = dropZone.getByTitle('Show Tasks');
+    await expect(countButton).toBeVisible();
+    await expect(countButton).toContainText(`${completed}/${total}`);
+  }
+
+  // Verify no element with the card's title is visible anywhere on the board.
+  // Used after deletion to confirm the card is completely removed from the UI.
+  async verifyCardNotVisible(cardName: string): Promise<void> {
+    await expect(this.page.getByTitle(cardName)).not.toBeVisible();
+  }
+
   // Verify the card is visible on the board and return its ID.
   // Cards render their name as <div title="{name}">. Clicking navigates to
   // /cards/:id, from which the ID is extracted. The page is restored to the
