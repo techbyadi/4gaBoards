@@ -70,11 +70,6 @@ The card is the primary business object in 4ga Boards. Every core user workflow 
 - Verify name field shows error state and receives focus
 - Purpose: validates client-side form behavior — field focus and error state, not a generic blocked submit
 
-**UI Validation: Empty card name blocked**
-- Open Add Card composer on a list, press enter with empty name
-- Verify card is not created, error state is shown
-- Purpose: validates frontend input guard on the primary creation flow
-
 ---
 
 ### Tier 2 — Contract Layer (API tests)
@@ -116,28 +111,27 @@ Full export/import data integrity is validated in the E2E workflow layer.
 ### Tier 3 — Workflow Layer (E2E tests)
 
 **E2E: Card creation and enrichment**
-- Create project, board, list via API (setup)
-- Create card via UI, open card modal
-- Add task, comment, and label through the UI
-- Verify via `GET /api/cards/:id` that all data persisted correctly in the backend
-- Purpose: validates the full create-and-enrich workflow across UI and API
+- Create project, board, and list via UI
+- Create card via UI — verify card appears on the board immediately
+- Open card modal — add task, comment, and label via UI
+- Verify each addition is visible in the modal immediately after adding
+- Refresh the board and reopen the card — verify all data is still present
+- Verify persistence via `GET /api/cards/:id` — confirm name, listId, boardId correct
+- Verify audit trail via `GET /api/cards/:cardId/actions` — confirm create and enrich actions exist
+- Purpose: validates the primary business workflow end to end — a user creates a work item, enriches it, and the system persists the full entity correctly beyond optimistic UI state
 
-**E2E: Card state transitions**
-- Create card via API (setup)
-- Move card from Open → In Progress via UI
-- Verify listId updated in backend via `GET /api/cards/:id`
-- Complete one task, move card again to To Test
-- Verify tasks and comments are preserved after each move
-- Purpose: validates Kanban state transitions and relational integrity under movement
-
-**E2E: Card mutation and deletion**
-- Create card with tasks and comments via API (setup)
-- Add attachment via UI
-- Move card to a different list
-- Verify no data loss — attachment and comments still present
-- Delete card via UI
-- Verify `GET /api/cards/:id` returns correct failure response
-- Purpose: validates entity durability under mutation and correct cleanup on deletion
+**E2E: Workflow state transition integrity**
+- Create project, board with multiple lists, and card via API setup
+- Navigate to board via UI — verify card is visible in the starting list
+- Move card from Open → In Progress via UI — verify card appears in correct column
+- Refresh board — verify card is still in In Progress after refresh
+- Verify `listId` via `GET /api/cards/:id` — confirm backend reflects the move
+- Open card — add a task and complete it via UI
+- Move card again from In Progress → To Test via UI
+- Refresh board — verify card is in To Test
+- Reopen card — verify task completion state and any comments are still intact
+- Verify `listId` updated again via `GET /api/cards/:id`
+- Purpose: validates Kanban workflow semantics and proves state transitions do not corrupt linked child data — one of the highest-value production risks in a board system
 
 ---
 

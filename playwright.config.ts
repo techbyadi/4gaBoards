@@ -23,7 +23,7 @@ export default defineConfig({
   use: {
     // Base URL for UI tests — reads from environment variable
     baseURL: process.env.BASE_URL || 'http://localhost:3000',
-
+    headless: true,
     // Capture trace on first retry only — aids debugging without overhead
     trace: 'on-first-retry',
 

@@ -1,0 +1,56 @@
+import { expect, Page } from '@playwright/test';
+
+export class BoardPage {
+  constructor(private readonly page: Page) {}
+
+  async openAddBoardModal(): Promise<void> {
+    await this.page.locator('button[title="Add Board"]').first().click();
+  }
+
+  async submitEmptyBoardName(): Promise<void> {
+    await this.page.locator('button[type="submit"][title="Add Board"]').click();
+  }
+
+  async verifyBoardNameError(): Promise<void> {
+    const nameInput = this.page.locator('input[name="name"]');
+    await expect(nameInput).toHaveClass(/Input_inputError__lQpJ6/);
+    await expect(nameInput).toBeFocused();
+  }
+
+  // Navigate directly to a board by its ID.
+  async navigateToBoard(boardId: string): Promise<void> {
+    await this.page.goto(`/boards/${boardId}`);
+    await this.page.waitForURL(/\/boards\//);
+  }
+
+  // Click the "Add List" button, type the list name, then press Enter to submit.
+  // The textarea uses placeholder "Enter list name..."
+  async createList(listName: string): Promise<void> {
+    await this.page.locator('button[title="Add List"]').click();
+    await this.page.getByPlaceholder('Enter list name...').fill(listName);
+    await this.page.getByPlaceholder('Enter list name...').press('Enter');
+  }
+
+  // Click the "Add Card" button on the first list, type the card name, then press Enter.
+  // The textarea uses placeholder "Enter card name... [Ctrl+Enter] - open"
+  async createCard(cardName: string): Promise<void> {
+    await this.page.locator('button[title="Add Card"]').first().click();
+    await this.page.getByPlaceholder('Enter card name...', { exact: false }).fill(cardName);
+    await this.page.getByPlaceholder('Enter card name...', { exact: false }).press('Enter');
+  }
+
+  // Verify the card is visible on the board and return its ID.
+  // Cards render their name as <div title="{name}">. Clicking navigates to
+  // /cards/:id, from which the ID is extracted. The page is restored to the
+  // board before returning.
+  async verifyCardVisible(cardName: string): Promise<string> {
+    const card = this.page.getByTitle(cardName).first();
+    await expect(card).toBeVisible();
+    await card.click();
+    await this.page.waitForURL(/\/cards\//);
+    const cardId = this.page.url().split('/cards/')[1].split(/[/?#]/)[0];
+    await this.page.goBack();
+    await this.page.waitForURL(/\/boards\//);
+    return cardId;
+  }
+}
