@@ -1,0 +1,184 @@
+name: E2E Test Suite
+
+on:
+  push:
+    branches:
+      - aditya/e2e-playwright-suite
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: 'Test tier to run'
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - smoke
+          - api
+          - e2e
+
+env:
+  TEST_USER: ${{ secrets.TEST_USER }}
+  TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+
+jobs:
+  smoke:
+    name: Smoke Tests
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || inputs.tier == 'all' || inputs.tier == 'smoke'
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Start app
+        run: docker compose up -d
+
+      - name: Wait for app to be healthy
+        run: |
+          echo "Waiting for http://localhost:3000..."
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:3000/login > /dev/null 2>&1; then
+              echo "App is up."
+              exit 0
+            fi
+            echo "Attempt $i/30 — retrying in 5s..."
+            sleep 5
+          done
+          echo "App did not become healthy in time." >&2
+          docker compose logs
+          exit 1
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: '10'
+
+      - name: Install dependencies
+        run: pnpm install --ignore-engines
+
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium --with-deps
+
+      - name: Run smoke tests
+        run: npx playwright test --grep @smoke --reporter=html
+
+      - name: Upload smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-report
+          path: playwright-report/
+          retention-days: 14
+
+  api:
+    name: API Tests
+    runs-on: ubuntu-latest
+    needs: [smoke]
+    if: always() && !cancelled() && (needs.smoke.result == 'success' || needs.smoke.result == 'skipped') && (github.event_name == 'push' || inputs.tier == 'all' || inputs.tier == 'api')
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Start app
+        run: docker compose up -d
+
+      - name: Wait for app to be healthy
+        run: |
+          echo "Waiting for http://localhost:3000..."
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:3000/login > /dev/null 2>&1; then
+              echo "App is up."
+              exit 0
+            fi
+            echo "Attempt $i/30 — retrying in 5s..."
+            sleep 5
+          done
+          echo "App did not become healthy in time." >&2
+          docker compose logs
+          exit 1
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: '10'
+
+      - name: Install dependencies
+        run: pnpm install --ignore-engines
+
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium --with-deps
+
+      - name: Run API tests
+        run: npx playwright test --grep @api --reporter=html
+
+      - name: Upload API report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-report
+          path: playwright-report/
+          retention-days: 14
+
+  e2e:
+    name: E2E Tests
+    runs-on: ubuntu-latest
+    needs: [api]
+    if: always() && !cancelled() && (needs.api.result == 'success' || needs.api.result == 'skipped') && (github.event_name == 'push' || inputs.tier == 'all' || inputs.tier == 'e2e')
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Start app
+        run: docker compose up -d
+
+      - name: Wait for app to be healthy
+        run: |
+          echo "Waiting for http://localhost:3000..."
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:3000/login > /dev/null 2>&1; then
+              echo "App is up."
+              exit 0
+            fi
+            echo "Attempt $i/30 — retrying in 5s..."
+            sleep 5
+          done
+          echo "App did not become healthy in time." >&2
+          docker compose logs
+          exit 1
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: '10'
+
+      - name: Install dependencies
+        run: pnpm install --ignore-engines
+
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium --with-deps
+
+      - name: Run E2E tests
+        run: npx playwright test --grep @e2e --reporter=html
+
+      - name: Upload E2E report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: playwright-report/
+          retention-days: 14
