@@ -101,13 +101,15 @@ The card is the primary business object in 4ga Boards. Every core user workflow 
 - Fetch via `GET /api/cards/:id`, verify correct failure response
 - Purpose: validates correct failure semantics on deletion
 
-**API: Board export and reimport preserves data integrity**
+**API: Board export returns valid download URL**
 - Create a board with lists and cards via API
 - Export via `GET /api/boards/:id/export`
-- Download the exported file, parse it
-- Import it as a new board
-- Verify the imported board contains the same lists and cards
-- Purpose: validates the full data chain serializes and deserializes correctly — data integrity end to end
+- Verify response contains a valid download URL
+- Download the file, verify response is successful
+- Purpose: validates the export pipeline works end to end — board data is serialized and a downloadable artifact is produced
+
+**Note:** Import is triggered via UI (Couldn't fine import API endpoint).
+Full export/import data integrity is validated in the E2E workflow layer.
 
 ---
 
