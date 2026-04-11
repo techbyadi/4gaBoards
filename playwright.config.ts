@@ -1,4 +1,3 @@
-
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
@@ -15,7 +14,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
 
   // Single worker on CI for stability, parallel locally
-  workers: process.env.CI ? 1 : undefined,
+  workers: process.env.CI ? 1 : 1,
 
   // Reporter: HTML for local review, line for CI
   reporter: process.env.CI ? 'line' : 'html',

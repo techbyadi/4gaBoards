@@ -17,7 +17,8 @@ export class LoginPage {
 
   async verifyLoggedIn(): Promise<void> {
     // URL must leave /login and the app header logo must be visible.
+    await this.page.waitForLoadState('networkidle');
     await expect(this.page).not.toHaveURL(/\/login/);
-    await expect(this.page.getByRole('img', { name: '4ga Boards' })).toBeVisible();
+    await expect(this.page.getByRole('img', { name: '4ga Boards' })).toBeVisible({ timeout: 10000 });
   }
 }

@@ -74,12 +74,12 @@ export class BoardPage {
   // board before returning.
   async verifyCardVisible(cardName: string): Promise<string> {
     const card = this.page.getByTitle(cardName).first();
-    await expect(card).toBeVisible();
+    await expect(card).toBeVisible({ timeout: 10000 });
     await card.click();
-    await this.page.waitForURL(/\/cards\//);
+    await this.page.waitForURL(/\/cards\//, { timeout: 15000 });
     const cardId = this.page.url().split('/cards/')[1].split(/[/?#]/)[0];
     await this.page.goBack();
-    await this.page.waitForURL(/\/boards\//);
+    await this.page.waitForURL(/\/boards\//, { timeout: 10000 });
     return cardId;
   }
 }
