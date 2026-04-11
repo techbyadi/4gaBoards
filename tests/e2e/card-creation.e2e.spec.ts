@@ -3,6 +3,7 @@ import { LoginPage } from '../page-objects/LoginPage';
 import { BoardPage } from '../page-objects/BoardPage';
 import { CardModalPage } from '../page-objects/CardModalPage';
 import { ApiClient } from '../helpers/ApiClient';
+import { DataFactory } from '../helpers/DataFactory';
 
 const USER = process.env.TEST_USER ?? 'demo';
 const PASS = process.env.TEST_PASSWORD ?? 'demo';
@@ -19,9 +20,10 @@ test.beforeAll(async () => {
   const ctx = await playwrightRequest.newContext();
   const client = new ApiClient(ctx);
   await client.login(USER, PASS);
-  const project = await client.createProject('E2E Card Creation');
+  const factory = new DataFactory(client);
+  const project = await factory.seedProject('E2E Workflow Transitions');
   projectId = project.id;
-  const board = await client.createBoard(projectId, 'E2E Board');
+  const board = await factory.seedBoard(projectId);
   boardId = board.id;
   await ctx.dispose();
 });
@@ -30,7 +32,8 @@ test.afterAll(async () => {
   const ctx = await playwrightRequest.newContext();
   const client = new ApiClient(ctx);
   await client.login(USER, PASS);
-  await client.deleteProject(projectId);
+  const factory = new DataFactory(client);
+  await factory.cleanup(projectId);
   await ctx.dispose();
 });
 

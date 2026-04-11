@@ -3,45 +3,46 @@ import { LoginPage } from '../page-objects/LoginPage';
 import { BoardPage } from '../page-objects/BoardPage';
 import { CardModalPage } from '../page-objects/CardModalPage';
 import { ApiClient } from '../helpers/ApiClient';
+import { DataFactory } from '../helpers/DataFactory';
 
 const USER = process.env.TEST_USER ?? 'demo';
 const PASS = process.env.TEST_PASSWORD ?? 'demo';
 
-const CARD_NAME = 'E2E Transition Card';
 const TASK_NAME = 'E2E Transition Task';
-const LIST_OPEN = 'Open';
-const LIST_IN_PROGRESS = 'In Progress';
-const LIST_TO_TEST = 'To Test';
 
 let projectId: string;
 let boardId: string;
 let cardId: string;
+let cardName: string;
 let openListId: string;
 let inProgressListId: string;
 let toTestListId: string;
+let inProgressListName: string;
+let toTestListName: string;
 
 test.beforeAll(async () => {
   const ctx = await playwrightRequest.newContext();
   const client = new ApiClient(ctx);
   await client.login(USER, PASS);
+  const factory = new DataFactory(client);
 
-  const project = await client.createProject('E2E Workflow Transitions');
+  const project = await factory.seedProject('E2E Workflow Transitions');
   projectId = project.id;
-
-  const board = await client.createBoard(projectId, 'E2E Transition Board');
+  const board = await factory.seedBoard(projectId);
   boardId = board.id;
 
-  // Create all three lists; store the IDs needed for column scoping
-  const listOpen = await client.createList(boardId, LIST_OPEN);
+  const listOpen = await factory.seedList(boardId, 'Open');
   openListId = listOpen.id;
-  const listInProgress = await client.createList(boardId, LIST_IN_PROGRESS);
+  const listInProgress = await factory.seedList(boardId, 'In Progress');
   inProgressListId = listInProgress.id;
-  const listToTest = await client.createList(boardId, LIST_TO_TEST);
+  inProgressListName = listInProgress.name;
+  const listToTest = await factory.seedList(boardId, 'To Test');
   toTestListId = listToTest.id;
+  toTestListName = listToTest.name;
 
-  // Seed the card in the Open list
-  const card = await client.createCard(openListId, CARD_NAME);
+  const card = await factory.seedCard(openListId, 'E2E Transition Card');
   cardId = card.id;
+  cardName = card.name;
 
   await ctx.dispose();
 });
@@ -50,7 +51,8 @@ test.afterAll(async () => {
   const ctx = await playwrightRequest.newContext();
   const client = new ApiClient(ctx);
   await client.login(USER, PASS);
-  await client.deleteProject(projectId);
+  const factory = new DataFactory(client);
+  await factory.cleanup(projectId);
   await ctx.dispose();
 });
 
@@ -66,20 +68,20 @@ test('E2E: Workflow state transition integrity @e2e', async ({ page, request }) 
   await boardPage.navigateToBoard(boardId);
 
   // Verify the card starts in the Open list
-  await boardPage.verifyCardInList(CARD_NAME, openListId);
+  await boardPage.verifyCardInList(cardName, openListId);
 
   // Open the card modal and move the card to In Progress via the list dropdown
-  await cardModal.openCard(CARD_NAME);
-  await cardModal.moveToList(LIST_IN_PROGRESS);
+  await cardModal.openCard(cardName);
+  await cardModal.moveToList(inProgressListName);
   await cardModal.close();
 
   // Verify the card is now in In Progress and gone from Open
-  await boardPage.verifyCardInList(CARD_NAME, inProgressListId);
-  await boardPage.verifyCardNotInList(CARD_NAME, openListId);
+  await boardPage.verifyCardInList(cardName, inProgressListId);
+  await boardPage.verifyCardNotInList(cardName, openListId);
 
   // Refresh and confirm the first transition persisted
   await boardPage.navigateToBoard(boardId);
-  await boardPage.verifyCardInList(CARD_NAME, inProgressListId);
+  await boardPage.verifyCardInList(cardName, inProgressListId);
 
   // API: confirm listId reflects the In Progress list
   const apiClient = new ApiClient(request);
@@ -88,25 +90,25 @@ test('E2E: Workflow state transition integrity @e2e', async ({ page, request }) 
   expect(cardAfterFirstMove.listId).toBe(inProgressListId);
 
   // Open the card, add a task and immediately complete it
-  await cardModal.openCard(CARD_NAME);
-  await page.waitForTimeout(3000)
+  await cardModal.openCard(cardName);
+  await page.waitForTimeout(3000);
   await cardModal.addTask(TASK_NAME);
   await cardModal.completeTask(TASK_NAME);
   await cardModal.verifyTaskCompleted(TASK_NAME);
 
   // Move the card to To Test while the modal is still open
-  await cardModal.moveToList(LIST_TO_TEST);
+  await cardModal.moveToList(toTestListName);
   await cardModal.close();
 
   // Verify the card is now in To Test
-  await boardPage.verifyCardInList(CARD_NAME, toTestListId);
+  await boardPage.verifyCardInList(cardName, toTestListId);
 
   // Refresh and confirm the second transition persisted
   await boardPage.navigateToBoard(boardId);
-  await boardPage.verifyCardInList(CARD_NAME, toTestListId);
+  await boardPage.verifyCardInList(cardName, toTestListId);
 
   // Reopen the card and verify task completion state survived the reload
-  await cardModal.openCard(CARD_NAME);
+  await cardModal.openCard(cardName);
   await cardModal.verifyTaskVisible(TASK_NAME);
   await cardModal.verifyTaskCompleted(TASK_NAME);
   await cardModal.close();

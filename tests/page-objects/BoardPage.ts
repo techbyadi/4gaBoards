@@ -35,8 +35,8 @@ export class BoardPage {
   // The textarea uses placeholder "Enter card name... [Ctrl+Enter] - open"
   async createCard(cardName: string): Promise<void> {
     await this.page.locator('button[title="Add Card"]').first().click();
-    await this.page.getByPlaceholder('Enter card name...', { exact: false }).fill(cardName);
-    await this.page.getByPlaceholder('Enter card name...', { exact: false }).press('Enter');
+    await this.page.locator('[data-rbd-droppable-id^="list:"]').first().getByPlaceholder('Enter card name... [Ctrl+Enter] - open', { exact: true }).fill(cardName);
+    await this.page.locator('[data-rbd-droppable-id^="list:"]').first().getByPlaceholder('Enter card name... [Ctrl+Enter] - open', { exact: true }).press('Enter');
   }
 
   // Verify a card is inside a specific list's drop zone.
