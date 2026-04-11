@@ -39,6 +39,19 @@ export class BoardPage {
     await this.page.getByPlaceholder('Enter card name...', { exact: false }).press('Enter');
   }
 
+  // Verify a card is inside a specific list's drop zone.
+  // react-beautiful-dnd sets data-rbd-droppable-id="{listId}" on each list's
+  // card container, giving a precise scope independent of CSS module names.
+  async verifyCardInList(cardName: string, listId: string): Promise<void> {
+    const dropZone = this.page.locator(`[data-rbd-droppable-id="list:${listId}"]`);
+    await expect(dropZone.getByTitle(cardName)).toBeVisible();
+  }
+
+  async verifyCardNotInList(cardName: string, listId: string): Promise<void> {
+    const dropZone = this.page.locator(`[data-rbd-droppable-id="list:${listId}"]`);
+    await expect(dropZone.getByTitle(cardName)).not.toBeVisible();
+  }
+
   // Verify the card is visible on the board and return its ID.
   // Cards render their name as <div title="{name}">. Clicking navigates to
   // /cards/:id, from which the ID is extracted. The page is restored to the

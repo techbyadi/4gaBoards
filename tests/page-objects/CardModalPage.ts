@@ -36,6 +36,21 @@ export class CardModalPage {
     await this.page.keyboard.press('Escape');
   }
 
+  // Complete a task by clicking its checkbox.
+  // TaskEdit renders no wrapper div, so the task name <span title="{taskName}">
+  // and the Checkbox <label> are direct siblings inside the task row div.
+  // xpath=.. walks up to that row div; /label finds the <label title="Mark task as completed">.
+  async completeTask(taskName: string): Promise<void> {
+    await this.page.locator(`span[title="${taskName}"]`).locator('xpath=..').locator('input[type="checkbox"]').click();
+  }
+
+  // When a task is completed the Checkbox label title flips to "Mark task as uncompleted"
+  // and the underlying <input type="checkbox"> becomes checked.
+  async verifyTaskCompleted(taskName: string): Promise<void> {
+    const checkbox = this.page.locator(`span[title="${taskName}"]`).locator('xpath=..').locator('input[type="checkbox"]');
+    await expect(checkbox).toBeChecked();
+  }
+
   // Tasks render as <span title="{taskName}"> inside the card modal.
   async verifyTaskVisible(taskName: string): Promise<void> {
     await expect(this.page.getByTitle(taskName)).toBeVisible();
@@ -49,6 +64,16 @@ export class CardModalPage {
   // Labels render as <span title="{labelName}"> in the modal header.
   async verifyLabelVisible(labelName: string): Promise<void> {
     await expect(this.page.getByTitle(labelName)).toBeVisible();
+  }
+
+  // Move the card to a different list using the list dropdown in the modal header.
+  // The SVG icon (<title>Move Card To List</title>) has pointer-events:none so it
+  // cannot be clicked directly. We go up one level via xpath=.. to reach the parent
+  // <div onClick={handleDropdownClick}> that actually handles the click.
+  // After the dropdown opens, options render as <div name="{listName}">.
+  async moveToList(listName: string): Promise<void> {
+    await this.page.locator('[class*="headerListField"]').first().click();
+    await this.page.locator(`div[name="${listName}"]`).click();
   }
 
   // Close the card modal via the Close Card button.
