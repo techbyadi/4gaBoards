@@ -1,54 +1,48 @@
-import { test } from '@playwright/test';
-import { request as playwrightRequest } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { LoginPage } from '../page-objects/LoginPage';
 import { BoardPage } from '../page-objects/BoardPage';
-import { ApiClient } from '../helpers/ApiClient';
-import { DataFactory } from '../helpers/DataFactory';
+import { CardModalPage } from '../page-objects/CardModalPage';
 
 const USER = process.env.TEST_USER ?? 'demo';
 const PASS = process.env.TEST_PASSWORD ?? 'demo';
 
-const BOARD_NAME = 'Smoke Board';
+const DEMO_BOARD = 'Learn 4ga Boards';
+const CARD_NAME = 'Smoke Test Card';
 
-let projectName: string;
-
-test.afterAll(async () => {
-  const ctx = await playwrightRequest.newContext();
-  const client = new ApiClient(ctx);
-  await client.login(USER, PASS);
-  const projects = await client.getProjects();
-  const project = projects.find((p) => p.name === projectName);
-  if (project) {
-    const factory = new DataFactory(client);
-    await factory.cleanup(project.id);
-  }
-  await ctx.dispose();
-});
-
-test('UI Validation: Board creation flow and error state @smoke', async ({ page }) => {
-  projectName = `Smoke Project ${Date.now()}`;
-
+test('Smoke: Core card creation on demo board @smoke', async ({ page }) => {
   const loginPage = new LoginPage(page);
   const boardPage = new BoardPage(page);
+  const cardModal = new CardModalPage(page);
 
-  // Step 1: Login via UI
+  // Login via UI
   await loginPage.goto();
   await loginPage.login(USER, PASS);
   await loginPage.verifyLoggedIn();
 
-  // Step 2: Create project via UI
-  await boardPage.createProject(projectName);
+  // Click the demo board in the sidebar and wait for lists to load
+  await boardPage.navigateToBoardByName(DEMO_BOARD);
+  await boardPage.waitForBoard();
 
-  // Step 3: Open the Add Board modal
-  await boardPage.openAddBoardModal();
+  // Open the Add Card input on the first list, submit empty, verify error state
+  await boardPage.openAddCardInput();
+  await boardPage.submitEmptyCardName();
+  await boardPage.verifyCardNameError();
 
-  // Step 4: Submit with empty name — verify error state
-  await boardPage.submitEmptyBoardName();
-  await boardPage.verifyBoardNameError();
+  // Fill a valid card name and create the card
+  await boardPage.fillCardName(CARD_NAME);
 
-  // Step 5: Fill a valid board name and submit
-  await boardPage.fillBoardName(BOARD_NAME);
+  // Verify the card appears on the board
+  await expect(page.getByTitle(CARD_NAME)).toBeVisible();
 
-  // Step 6: Verify the board appears in the sidebar
-  await boardPage.verifyBoardVisible(BOARD_NAME);
+  // Refresh and verify the card persists
+  await page.reload();
+  await boardPage.waitForBoard();
+  await expect(page.getByTitle(CARD_NAME)).toBeVisible();
+
+  // Open the card and delete it via the modal
+  await cardModal.openCard(CARD_NAME);
+  await cardModal.deleteCard();
+
+  // Verify the card is no longer displayed
+  await boardPage.verifyCardNotVisible(CARD_NAME);
 });

@@ -43,7 +43,10 @@ test('E2E: Full workflow via UI @e2e', async ({ page, apiClient }) => {
   await boardPage.createProject(projectName);
 
   // Step 3: Create board via UI and navigate into it to capture the board ID
+  await boardPage.selectProject(projectName);
   await boardPage.openAddBoardModal();
+  await boardPage.submitEmptyBoardName();
+  await boardPage.verifyBoardNameError();
   await boardPage.fillBoardName(BOARD_NAME);
   await boardPage.verifyBoardVisible(BOARD_NAME);
 

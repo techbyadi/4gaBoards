@@ -1,4 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
+import { LoginPage } from './tests/page-objects/LoginPage';
+import { it } from 'node:test';
 
 export default defineConfig({
   // Base directory for all test files

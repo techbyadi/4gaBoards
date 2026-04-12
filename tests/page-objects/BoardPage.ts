@@ -16,6 +16,10 @@ export class BoardPage {
     await this.page.locator('button[title="Add Board"]').first().click();
   }
 
+  async selectProject(projectName: string): Promise<void> {
+    await this.page.locator(`button[title="${projectName}"]`).click();
+  }
+
   // Fill a board name in the open Add Board modal and submit.
   async fillBoardName(name: string): Promise<void> {
     await this.page.locator('input[name="name"]').fill(name);
@@ -29,12 +33,12 @@ export class BoardPage {
   async verifyBoardNameError(): Promise<void> {
     const nameInput = this.page.locator('input[name="name"]');
     await expect(nameInput).toHaveClass(/Input_inputError__lQpJ6/);
-    await expect(nameInput).toBeFocused();
+    await this.page.waitForFunction(() => document.activeElement === document.querySelector('input[name="name"]'), { timeout: 5000 });
   }
 
   // Verify a board link with the given name is visible in the sidebar.
   async verifyBoardVisible(boardName: string): Promise<void> {
-    await expect(this.page.getByTitle(boardName)).toBeVisible();
+    await expect(this.page.locator(`button[title="${boardName}"]`)).toBeVisible();
   }
 
   // Click a board link by name, wait for navigation, and return the board ID from the URL.
@@ -82,12 +86,41 @@ export class BoardPage {
     await this.page.keyboard.press('Escape');
   }
 
+  // Wait for at least one list drop zone to be visible, confirming the board has loaded.
+  async waitForBoard(): Promise<void> {
+    await this.page.locator('[data-rbd-droppable-id^="list:"]').first().waitFor({ state: 'visible' });
+  }
+
+  // Click the "Add Card" button on the first list to open the card name textarea.
+  async openAddCardInput(): Promise<void> {
+    await this.page.locator('button[title="Add Card"]').first().click();
+  }
+
+  // Press Enter in the card name textarea without filling a name (empty submission).
+  async submitEmptyCardName(): Promise<void> {
+    await this.page.locator('[data-rbd-droppable-id^="list:"]').first().getByPlaceholder('Enter card name... [Ctrl+Enter] - open', { exact: true }).press('Enter');
+  }
+
+  // Verify the card name textarea shows an error state after an empty submission.
+  // The React component adds an inputError CSS module class and retains focus.
+  async verifyCardNameError(): Promise<void> {
+    const textarea = this.page.locator('[data-rbd-droppable-id^="list:"]').first().getByPlaceholder('Enter card name... [Ctrl+Enter] - open', { exact: true });
+    await expect(textarea).toHaveClass(/textareaError/);
+    await expect(textarea).toBeFocused();
+  }
+
+  // Fill the card name textarea (already open) and press Enter to create the card.
+  async fillCardName(cardName: string): Promise<void> {
+    const textarea = this.page.locator('[data-rbd-droppable-id^="list:"]').first().getByPlaceholder('Enter card name... [Ctrl+Enter] - open', { exact: true });
+    await textarea.fill(cardName);
+    await textarea.press('Enter');
+  }
+
   // Click the "Add Card" button on the first list, type the card name, then press Enter.
   // The textarea uses placeholder "Enter card name... [Ctrl+Enter] - open"
   async createCard(cardName: string): Promise<void> {
-    await this.page.locator('button[title="Add Card"]').first().click();
-    await this.page.locator('[data-rbd-droppable-id^="list:"]').first().getByPlaceholder('Enter card name... [Ctrl+Enter] - open', { exact: true }).fill(cardName);
-    await this.page.locator('[data-rbd-droppable-id^="list:"]').first().getByPlaceholder('Enter card name... [Ctrl+Enter] - open', { exact: true }).press('Enter');
+    await this.openAddCardInput();
+    await this.fillCardName(cardName);
   }
 
   // Verify a card is inside a specific list's drop zone.
