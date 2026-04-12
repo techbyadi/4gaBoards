@@ -202,6 +202,11 @@ export class ApiClient {
     return body.item;
   }
 
+  async getCardByName(boardId: string, cardName: string): Promise<Card | undefined> {
+    const body = await this.get<{ item: Board; included: { cards: Card[] } }>(`/api/boards/${boardId}`);
+    return body.included.cards.find((c) => c.name === cardName);
+  }
+
   async getCardStatus(cardId: string): Promise<number> {
     const res = await this.request.get(`${API_URL}/api/cards/${cardId}`, {
       headers: this.authHeaders,

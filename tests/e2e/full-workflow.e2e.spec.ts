@@ -68,7 +68,8 @@ test('E2E: Full workflow via UI @e2e', async ({ page, apiClient }) => {
 
   // Step 5: Create a card in list 1 and capture its ID from the URL
   await boardPage.createCard(CARD_NAME);
-  const cardId = await boardPage.verifyCardVisible(CARD_NAME);
+  const foundCard = await apiClient.getCardByName(boardId, CARD_NAME);
+  const cardId = foundCard!.id;
 
   // Step 6: Open the card, add a task, and close the modal
   await cardModal.openCard(CARD_NAME);

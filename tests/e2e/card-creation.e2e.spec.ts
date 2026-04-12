@@ -52,7 +52,9 @@ test('E2E: Card creation and enrichment @e2e', async ({ page, apiClient }) => {
   // Create list and card via UI; capture the card ID from the URL
   await boardPage.createList(LIST_NAME);
   await boardPage.createCard(CARD_NAME);
-  const cardId = await boardPage.verifyCardVisible(CARD_NAME);
+  await boardPage.verifyCardVisible(CARD_NAME);
+  const foundCard = await apiClient.getCardByName(boardId, CARD_NAME);
+  const cardId = foundCard!.id;
 
   // Open card modal and enrich with task and comment
   await cardModal.openCard(CARD_NAME);
