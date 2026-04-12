@@ -111,7 +111,7 @@ Full export/import data integrity is validated in the E2E workflow layer.
 ### Tier 3 — Workflow Layer (E2E tests)
 
 **E2E: Card creation and enrichment**
-- Create project, board, and list via UI
+- Create project, board, and list via API setup
 - Create card via UI — verify card appears on the board immediately
 - Open card modal — add task, comment, and label via UI
 - Verify each addition is visible in the modal immediately after adding

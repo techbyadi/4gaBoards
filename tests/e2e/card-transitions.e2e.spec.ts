@@ -90,7 +90,6 @@ test('E2E: Workflow state transition integrity @e2e', async ({ page, apiClient }
 
   // Open the card, add a task and immediately complete it
   await cardModal.openCard(cardName);
-  await page.waitForTimeout(3000);
   await cardModal.addTask(TASK_NAME);
   await cardModal.completeTask(TASK_NAME);
   await cardModal.verifyTaskCompleted(TASK_NAME);

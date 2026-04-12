@@ -1,10 +1,25 @@
+/// <reference lib="dom" />
 import { expect, Page } from '@playwright/test';
 
 export class BoardPage {
   constructor(private readonly page: Page) {}
 
+  // Click the sidebar "Add Project" footer button, fill the name, and submit.
+  // The popup renders input[name="name"] with placeholder "Enter project name..."
+  async createProject(name: string): Promise<void> {
+    await this.page.locator('button[title="Add Project"]').first().click();
+    await this.page.locator('input[name="name"][placeholder="Enter project name..."]').fill(name);
+    await this.page.locator('button[type="submit"][title="Add Project"]').click();
+  }
+
   async openAddBoardModal(): Promise<void> {
     await this.page.locator('button[title="Add Board"]').first().click();
+  }
+
+  // Fill a board name in the open Add Board modal and submit.
+  async fillBoardName(name: string): Promise<void> {
+    await this.page.locator('input[name="name"]').fill(name);
+    await this.page.locator('button[type="submit"][title="Add Board"]').click();
   }
 
   async submitEmptyBoardName(): Promise<void> {
@@ -17,18 +32,54 @@ export class BoardPage {
     await expect(nameInput).toBeFocused();
   }
 
+  // Verify a board link with the given name is visible in the sidebar.
+  async verifyBoardVisible(boardName: string): Promise<void> {
+    await expect(this.page.getByTitle(boardName)).toBeVisible();
+  }
+
+  // Click a board link by name, wait for navigation, and return the board ID from the URL.
+  async navigateToBoardByName(boardName: string): Promise<string> {
+    await this.page.locator(`button[title="${boardName}"]`).click();
+    await this.page.waitForURL(/\/boards\//);
+    return this.page.url().split('/boards/')[1].split(/[/?#]/)[0];
+  }
+
+  // Extract a list's ID from the DOM by matching the list name to its droppable zone.
+  // Walks up from each [data-rbd-droppable-id^="list:"] element looking for an ancestor
+  // that contains a [title="{listName}"] descendant (the list header button/label).
+  async getListIdByName(listName: string): Promise<string> {
+    const id = await this.page.evaluate((name) => {
+      const droppables = Array.from(document.querySelectorAll('[data-rbd-droppable-id^="list:"]'));
+      for (const droppable of droppables) {
+        let ancestor: Element | null = droppable.parentElement;
+        for (let depth = 0; depth < 6; depth++) {
+          if (!ancestor) break;
+          if (ancestor.querySelector(`[title="${name}"]`)) {
+            return droppable.getAttribute('data-rbd-droppable-id')!.replace('list:', '');
+          }
+          ancestor = ancestor.parentElement;
+        }
+      }
+      return null;
+    }, listName);
+    if (!id) throw new Error(`List "${listName}" not found on the board`);
+    return id;
+  }
+
   // Navigate directly to a board by its ID.
   async navigateToBoard(boardId: string): Promise<void> {
     await this.page.goto(`/boards/${boardId}`);
     await this.page.waitForURL(/\/boards\//);
   }
 
-  // Click the "Add List" button, type the list name, then press Enter to submit.
-  // The textarea uses placeholder "Enter list name..."
+  // Click the "Add List" button, type the list name, press Enter to submit, then Escape
+  // to close the input. After Enter the app stays in add-list mode (input remains open),
+  // so without Escape a subsequent createList call can't find the "Add List" button.
   async createList(listName: string): Promise<void> {
     await this.page.locator('button[title="Add List"]').click();
     await this.page.getByPlaceholder('Enter list name...').fill(listName);
     await this.page.getByPlaceholder('Enter list name...').press('Enter');
+    await this.page.keyboard.press('Escape');
   }
 
   // Click the "Add Card" button on the first list, type the card name, then press Enter.

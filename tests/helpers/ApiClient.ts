@@ -180,6 +180,11 @@ export class ApiClient {
     return body.item;
   }
 
+  async getLists(boardId: string): Promise<List[]> {
+    const body = await this.get<{ item: Board; included: { lists: List[] } }>(`/api/boards/${boardId}`);
+    return body.included.lists;
+  }
+
   // --------------------------------------------------------------------------
   // Cards
   // --------------------------------------------------------------------------
