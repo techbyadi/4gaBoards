@@ -36,13 +36,11 @@ The card is the primary business object. The test suite is centered on card life
 
 ## Auth Mechanism
 
-Authentication uses cookie-based JWT, not Bearer tokens.
+Authentication uses Bearer token JWT.
 
-- Login via `POST /api/access-tokens` with `emailOrUsername` and `password`
-- Server returns JWT in HttpOnly cookie
-- All subsequent requests send the cookie automatically
-- Logout via `DELETE /api/access-tokens/me`
-- In Playwright, persist auth state using `browser.storageState()` — do not manually set Authorization headers
+- Login via POST /api/access-tokens
+- Server returns JWT as response body item field
+- Include in subsequent requests as Authorization: Bearer <token>
 
 ---
 

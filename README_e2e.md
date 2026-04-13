@@ -19,7 +19,7 @@ git clone <your-fork-url>
 cd 4gaBoards
 docker compose up -d
 cp .env.example .env
-pnpm install --ignore-engines
+pnpm install --config.engine-strict=false
 ```
 
 **Environment variables** (`.env`):
