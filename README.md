@@ -17,6 +17,10 @@
 
 ![4gaBoards_gif](https://github.com/user-attachments/assets/71a1f5e4-5eea-42f3-ba33-d61cd6917e93)
 
+## E2E Test Suite
+See [README_e2e.md](README_e2e.md) for Playwright test suite setup, architecture, and CI documentation.
+
+
 ## Features
 
 - **Dark Mode**
