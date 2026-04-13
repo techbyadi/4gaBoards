@@ -71,3 +71,14 @@ See `TEST_PLAN.md` for full test scenarios, infrastructure details, and coverage
 GitHub Actions runs on every push to `aditya/e2e-playwright-suite` and executes tests by tier — smoke → API → E2E — with fail-fast behavior. If smoke fails, the pipeline stops immediately. Trace and screenshots are captured on failure and uploaded as downloadable artifacts.
 
 Manual trigger is available via the Actions tab with a tier selector (all / smoke / api / e2e).
+
+### CI Setup (GitHub Secrets)
+
+Add these secrets to your repository before running CI:
+
+**GitHub repo → Settings → Secrets and variables → Actions → New repository secret**
+
+| Name | Value |
+|---|---|
+| `TEST_USER` | `demo` |
+| `TEST_PASSWORD` | `demo` |
