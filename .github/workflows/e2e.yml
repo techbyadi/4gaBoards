@@ -59,7 +59,7 @@ jobs:
           version: '10'
 
       - name: Install dependencies
-        run: pnpm install --ignore-engines
+        run: pnpm install --config.engine-strict=false
 
       - name: Install Playwright Chromium
         run: npx playwright install chromium --with-deps
@@ -113,7 +113,7 @@ jobs:
           version: '10'
 
       - name: Install dependencies
-        run: pnpm install --ignore-engines
+        run: pnpm install --config.engine-strict=false
 
       - name: Install Playwright Chromium
         run: npx playwright install chromium --with-deps
@@ -167,7 +167,7 @@ jobs:
           version: '10'
 
       - name: Install dependencies
-        run: pnpm install --ignore-engines
+        run: pnpm install --config.engine-strict=false
 
       - name: Install Playwright Chromium
         run: npx playwright install chromium --with-deps
